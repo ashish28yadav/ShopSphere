@@ -17,14 +17,15 @@ import {
   Truck,
   X,
 } from "lucide-react";
-import { ProductCard, money } from "./components/ProductCard";
+import { ProductCard } from "./components/ProductCard";
 import { categories, products, type Product } from "./data/products";
+import { loadSavedCart, type Cart } from "./data/cart-pricing";
 import ProductDetailsPage from "./pages/ProductDetailsPage";
 import ProductListingPage from "./pages/ProductListingPage";
+import CartPage from "./pages/CartPage";
+import CheckoutPage from "./pages/CheckoutPage";
 
-type Cart = Record<number, number>;
-
-function ShopHeader({ cartCount, onOpenCart }: { cartCount: number; onOpenCart: () => void }) {
+function ShopHeader({ cartCount }: { cartCount: number }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All departments");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -65,7 +66,7 @@ function ShopHeader({ cartCount, onOpenCart }: { cartCount: number; onOpenCart: 
             <button type="submit" className="search-submit" aria-label="Search"><Search size={19} /></button>
           </form>
           <button className="account-link" onClick={() => document.getElementById("account-note")?.scrollIntoView({ behavior: "smooth" })}><span className="account-icon">JD</span><span className="account-copy"><small>Hello, Jordan</small><strong>Your account <ChevronDown size={12} /></strong></span></button>
-          <button className="cart-button" onClick={onOpenCart} aria-label={`Shopping cart, ${cartCount} items`}><span className="cart-icon-wrap"><ShoppingCart size={23} /><span className="cart-count">{cartCount}</span></span><span className="cart-label">Cart</span></button>
+          <Link className="cart-button" to="/cart" aria-label={`Shopping cart, ${cartCount} items`}><span className="cart-icon-wrap"><ShoppingCart size={23} /><span className="cart-count">{cartCount}</span></span><span className="cart-label">Cart</span></Link>
         </div>
         <nav className={`category-nav ${mobileMenuOpen ? "is-open" : ""}`} aria-label="Main categories">
           <div className="page-width category-nav-inner">
@@ -93,32 +94,6 @@ function ShopFooter() {
         <div className="footer-bottom"><span>© 2025 ShopSphere. Good things live here.</span><span className="payment-types">VISA　·　mastercard　·　AMEX　·　PayPal</span><a href="#top" onClick={(event) => { event.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Back to top <ArrowUp size={14} /></a></div>
       </div>
     </footer>
-  );
-}
-
-function CartDrawer({ cart, onSetCart, onClose }: { cart: Cart; onSetCart: (cart: Cart) => void; onClose: () => void }) {
-  const cartProducts = products.filter((product) => cart[product.id]);
-  const cartCount = Object.values(cart).reduce((total, count) => total + count, 0);
-  const subtotal = cartProducts.reduce((total, product) => total + product.price * cart[product.id], 0);
-  const updateQuantity = (product: Product, change: number) => {
-    const next = { ...cart };
-    const quantity = (next[product.id] ?? 0) + change;
-    if (quantity <= 0) delete next[product.id];
-    else next[product.id] = quantity;
-    onSetCart(next);
-  };
-
-  return (
-    <>
-      <button className="drawer-backdrop" onClick={onClose} aria-label="Close shopping cart" />
-      <aside className="cart-drawer" aria-label="Shopping cart">
-        <div className="drawer-header"><div><p className="eyebrow">YOUR GOOD FINDS</p><h2>Your cart <span>({cartCount})</span></h2></div><button onClick={onClose} aria-label="Close cart"><X size={20} /></button></div>
-        {cartProducts.length === 0 ? <div className="cart-empty"><ShoppingBag size={32} /><h3>Your cart is taking a little break.</h3><p>Find something lovely to bring home.</p><button className="add-button" onClick={onClose}>Keep exploring <ArrowRight size={15} /></button></div> : <>
-          <div className="cart-items">{cartProducts.map((product) => <div className="cart-item" key={product.id}><img src={product.image} alt="" /><div className="cart-item-info"><strong>{product.title}</strong><span>{money(product.price)}</span><div className="quantity-control"><button aria-label={`Remove one ${product.title}`} onClick={() => updateQuantity(product, -1)}>−</button><span>{cart[product.id]}</span><button aria-label={`Add one ${product.title}`} disabled={cart[product.id] >= (product.stock ?? Number.POSITIVE_INFINITY)} onClick={() => updateQuantity(product, 1)}>+</button></div></div><button className="remove-item" aria-label={`Remove ${product.title}`} onClick={() => updateQuantity(product, -cart[product.id])}><X size={16} /></button></div>)}</div>
-          <div className="cart-summary"><div><span>Subtotal</span><strong>{money(subtotal)}</strong></div><p>Shipping and any applicable taxes are calculated at checkout.</p><button className="checkout-button" onClick={onClose}>Continue to checkout <ArrowRight size={16} /></button><span className="secure-checkout"><ShieldCheck size={14} /> Secure checkout</span></div>
-        </>}
-      </aside>
-    </>
   );
 }
 
@@ -170,15 +145,65 @@ function NotFound() {
 
 export default function App() {
   const [cart, setCart] = useState<Cart>({});
-  const [cartOpen, setCartOpen] = useState(false);
+  const [cartReady, setCartReady] = useState(false);
+  const [cartStorageError, setCartStorageError] = useState("");
   const [recentlyViewedIds, setRecentlyViewedIds] = useState<number[]>([]);
   const location = useLocation();
+  const navigate = useNavigate();
   const cartCount = Object.values(cart).reduce((total, count) => total + count, 0);
+  useEffect(() => {
+    try {
+      const savedCart = loadSavedCart(window.localStorage);
+      const knownProductIds = new Set(products.map((product) => product.id));
+      for (const [productId, quantity] of Object.entries(savedCart)) {
+        const product = products.find((item) => item.id === Number(productId));
+        if (!knownProductIds.has(Number(productId)) || (product?.stock !== undefined && quantity > product.stock)) {
+          throw new Error("Saved cart includes a product or quantity that is no longer available.");
+        }
+      }
+      setCart(savedCart);
+    } catch (error) {
+      console.error("Could not restore the saved ShopSphere cart.", error);
+      setCartStorageError("We couldn't restore your saved cart. It has been cleared; you can add items again.");
+      setCart({});
+    } finally {
+      setCartReady(true);
+    }
+  }, []);
+  useEffect(() => {
+    if (!cartReady) return;
+    try {
+      window.localStorage.setItem("shopsphere-cart", JSON.stringify(cart));
+    } catch (error) {
+      console.error("Could not save the ShopSphere cart.", error);
+      setCartStorageError("Your browser couldn't save cart changes. This cart may not survive a page refresh.");
+    }
+  }, [cart, cartReady]);
   const addToCart = (product: Product, quantity = 1) => setCart((current) => {
     const nextQuantity = (current[product.id] ?? 0) + quantity;
     if (product.stock !== undefined && nextQuantity > product.stock) return current;
     return { ...current, [product.id]: nextQuantity };
   });
+  const changeCartQuantity = (productId: number, quantity: number) => {
+    const product = products.find((item) => item.id === productId);
+    if (!product) {
+      setCartStorageError("We couldn't update an item in your cart. Please remove it and try again.");
+      return;
+    }
+    setCart((current) => {
+      const next = { ...current };
+      if (quantity <= 0) delete next[productId];
+      else if (quantity <= (product.stock ?? Number.POSITIVE_INFINITY)) next[productId] = quantity;
+      return next;
+    });
+  };
+  const removeFromCart = (productId: number) => {
+    setCart((current) => {
+      const next = { ...current };
+      delete next[productId];
+      return next;
+    });
+  };
   useEffect(() => {
     const productId = Number(location.pathname.match(/^\/products\/(\d+)$/)?.[1]);
     if (productId && products.some((product) => product.id === productId)) {
@@ -189,15 +214,17 @@ export default function App() {
 
   return (
     <div className="site-shell">
-      <ShopHeader cartCount={cartCount} onOpenCart={() => setCartOpen(true)} />
+      <ShopHeader cartCount={cartCount} />
+      {cartStorageError && <div className="cart-storage-warning" role="alert">{cartStorageError}<button onClick={() => setCartStorageError("")} aria-label="Dismiss cart storage warning">×</button></div>}
       <Routes>
         <Route path="/" element={<HomePage cart={cart} onAdd={addToCart} recentlyViewed={recentlyViewed} />} />
         <Route path="/products" element={<ProductListingPage cart={cart} onAdd={addToCart} />} />
-        <Route path="/products/:id" element={<ProductDetailsPage cart={cart} onAdd={addToCart} onBuyNow={(product, quantity) => { addToCart(product, quantity); setCartOpen(true); }} />} />
+        <Route path="/products/:id" element={<ProductDetailsPage cart={cart} onAdd={addToCart} onBuyNow={(product, quantity) => { addToCart(product, quantity); navigate("/checkout"); }} />} />
+        <Route path="/cart" element={<CartPage cart={cart} onChangeQuantity={changeCartQuantity} onRemove={removeFromCart} />} />
+        <Route path="/checkout" element={<CheckoutPage cart={cart} onConfirm={() => setCart({})} />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
       <ShopFooter />
-      {cartOpen && <CartDrawer cart={cart} onSetCart={setCart} onClose={() => setCartOpen(false)} />}
       <div className="sr-only" aria-live="polite">{cartCount ? `${cartCount} items in your cart` : "Your cart is empty"}</div>
     </div>
   );
