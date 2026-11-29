@@ -3,6 +3,9 @@ package com.shopsphere.admin.controller;
 import com.shopsphere.admin.dto.AdminCustomerResponse;
 import com.shopsphere.admin.service.AdminCustomerService;
 import com.shopsphere.common.dto.PageResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
@@ -17,6 +20,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/admin/customers")
 @PreAuthorize("hasRole('ADMIN')")
+@Tag(name = "Admin customers", description = "Search customer accounts")
+@SecurityRequirement(name = "bearerAuth")
 public class AdminCustomerController {
     private final AdminCustomerService customerService;
 
@@ -25,6 +30,7 @@ public class AdminCustomerController {
     }
 
     @GetMapping
+    @Operation(summary = "Search and list customers")
     public PageResponse<AdminCustomerResponse> list(
         @RequestParam(required = false) @Size(max = 100) String search,
         @RequestParam(defaultValue = "0") @Min(0) int page,

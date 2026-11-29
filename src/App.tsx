@@ -144,7 +144,7 @@ function HomePage({ categories, categoryError, onRetryCategories, cart, onAdd, r
     <main className="market-home">
       <section className="home-campaign page-width" aria-label="ShopSphere home shopping event">
         <img src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1800&q=90" alt="Warm, modern living room" />
-        <div className="campaign-copy"><span className="campaign-tag">THE SHOPSPHERE HOME EDIT</span><h1>HOME SHOPPING SPREE</h1><p>FESTIVE EDITION</p><strong>UP TO 70% OFF</strong><span className="campaign-dates">4<sup>th</sup> – 10<sup>th</sup> September</span><Link to={categoryPath("Home")}>Explore the edit <ArrowRight size={15} /></Link></div>
+        <div className="campaign-copy"><span className="campaign-tag">THE SHOPSPHERE HOME EDIT</span><h1>HOME SHOPPING SPREE</h1><p>FRESH FOR EVERY SEASON</p><strong>FIND SOMETHING TO LOVE</strong><Link to={categoryPath("Home")}>Explore the edit <ArrowRight size={15} /></Link></div>
       </section>
       <div className="home-dashboard page-width">
         <section className="home-dashboard-card welcome-card">

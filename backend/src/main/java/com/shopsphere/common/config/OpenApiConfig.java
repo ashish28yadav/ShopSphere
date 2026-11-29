@@ -15,7 +15,7 @@ public class OpenApiConfig {
             .info(new Info()
                 .title("ShopSphere API")
                 .version("v1")
-                .description("ShopSphere storefront API. Prices returned by the cart are server-calculated; payment provider integration is not configured."))
+                .description("ShopSphere storefront API with server-calculated INR pricing and Stripe test-mode payments."))
             .components(new Components().addSecuritySchemes(
                 "bearerAuth",
                 new SecurityScheme()

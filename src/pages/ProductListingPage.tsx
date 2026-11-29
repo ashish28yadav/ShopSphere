@@ -115,8 +115,8 @@ export default function ProductListingPage({
         {categories.map((item) => <label className="filter-option" key={item.id}><input type="radio" name="department" checked={category === item.name} onChange={() => { setSearchParams({ ...(search ? { search } : {}), category: item.name }); setPage(0); }} />{item.name}</label>)}
       </fieldset>
       <fieldset className="filter-group"><legend>Price</legend><div className="price-filter">
-        <label><span className="sr-only">Minimum price</span><span>$</span><input type="number" min="0" placeholder="Min" value={minPrice} onChange={(event) => { setMinPrice(event.target.value); setPage(0); }} /></label><span>to</span>
-        <label><span className="sr-only">Maximum price</span><span>$</span><input type="number" min="0" placeholder="Max" value={maxPrice} onChange={(event) => { setMaxPrice(event.target.value); setPage(0); }} /></label>
+        <label><span className="sr-only">Minimum price</span><span>₹</span><input type="number" min="0" placeholder="Min" value={minPrice} onChange={(event) => { setMinPrice(event.target.value); setPage(0); }} /></label><span>to</span>
+        <label><span className="sr-only">Maximum price</span><span>₹</span><input type="number" min="0" placeholder="Max" value={maxPrice} onChange={(event) => { setMaxPrice(event.target.value); setPage(0); }} /></label>
       </div></fieldset>
       <fieldset className="filter-group"><legend>Brand</legend>
         {brandError ? <span className="filter-help" role="alert">{brandError} <button className="filter-clear" onClick={() => setBrandRetry((value) => value + 1)}>Retry</button></span> :

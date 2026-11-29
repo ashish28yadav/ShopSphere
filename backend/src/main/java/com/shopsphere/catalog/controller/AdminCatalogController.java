@@ -8,6 +8,9 @@ import com.shopsphere.catalog.dto.ProductUpsertRequest;
 import com.shopsphere.catalog.service.AdminCatalogService;
 import com.shopsphere.catalog.service.ProductImageStorageService;
 import com.shopsphere.common.dto.PageResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -34,6 +37,8 @@ import java.security.Principal;
 @RestController
 @RequestMapping("/api/v1/admin")
 @PreAuthorize("hasRole('ADMIN')")
+@Tag(name = "Admin catalog", description = "Manage products, categories, and product images")
+@SecurityRequirement(name = "bearerAuth")
 public class AdminCatalogController {
     private final AdminCatalogService catalogService;
     private final ProductImageStorageService imageStorage;
@@ -44,6 +49,7 @@ public class AdminCatalogController {
     }
 
     @GetMapping("/products")
+    @Operation(summary = "Search products in the admin catalog")
     public PageResponse<AdminProductResponse> listProducts(
         @RequestParam(required = false) @Size(max = 100) String search,
         @RequestParam(defaultValue = "0") @Min(0) int page,
@@ -53,17 +59,20 @@ public class AdminCatalogController {
     }
 
     @GetMapping("/products/{productId}")
+    @Operation(summary = "Get a product in the admin catalog")
     public AdminProductResponse getProduct(@PathVariable @Min(1) Long productId) {
         return catalogService.getProduct(productId);
     }
 
     @PostMapping("/products")
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Create a product")
     public AdminProductResponse createProduct(Principal principal, @Valid @RequestBody ProductUpsertRequest request) {
         return catalogService.saveProduct(principal.getName(), null, request);
     }
 
     @PutMapping("/products/{productId}")
+    @Operation(summary = "Update a product")
     public AdminProductResponse updateProduct(
         Principal principal,
         @PathVariable @Min(1) Long productId,
@@ -74,28 +83,33 @@ public class AdminCatalogController {
 
     @DeleteMapping("/products/{productId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Archive a product")
     public void archiveProduct(@PathVariable @Min(1) Long productId) {
         catalogService.archiveProduct(productId);
     }
 
     @PostMapping(path = "/products/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Upload a product image")
     public ImageUploadResponse uploadImage(@RequestParam("file") MultipartFile file) {
         return new ImageUploadResponse(imageStorage.store(file));
     }
 
     @GetMapping("/categories")
+    @Operation(summary = "List admin categories")
     public List<AdminCategoryResponse> listCategories() {
         return catalogService.listCategories();
     }
 
     @PostMapping("/categories")
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Create a category")
     public AdminCategoryResponse createCategory(@Valid @RequestBody CategoryUpsertRequest request) {
         return catalogService.createCategory(request);
     }
 
     @PutMapping("/categories/{categoryId}")
+    @Operation(summary = "Update a category")
     public AdminCategoryResponse updateCategory(
         @PathVariable @Min(1) Long categoryId,
         @Valid @RequestBody CategoryUpsertRequest request
@@ -105,6 +119,7 @@ public class AdminCatalogController {
 
     @DeleteMapping("/categories/{categoryId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Archive a category")
     public void archiveCategory(@PathVariable @Min(1) Long categoryId) {
         catalogService.archiveCategory(categoryId);
     }

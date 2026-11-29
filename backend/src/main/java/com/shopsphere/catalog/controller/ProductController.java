@@ -5,6 +5,8 @@ import com.shopsphere.catalog.dto.ProductDetailResponse;
 import com.shopsphere.catalog.dto.ProductSummaryResponse;
 import com.shopsphere.catalog.service.ProductService;
 import com.shopsphere.common.dto.PageResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 @RestController
 @RequestMapping("/api/v1")
+@Tag(name = "Catalog", description = "Public product, category, and brand browsing")
 public class ProductController {
     private final ProductService productService;
 
@@ -29,6 +32,7 @@ public class ProductController {
     }
 
     @GetMapping("/products")
+    @Operation(summary = "Search and filter active products")
     public PageResponse<ProductSummaryResponse> search(
         @RequestParam(required = false) String q,
         @RequestParam(required = false) Long categoryId,
@@ -46,16 +50,19 @@ public class ProductController {
     }
 
     @GetMapping("/products/{id}")
+    @Operation(summary = "Get product details")
     public ProductDetailResponse findById(@PathVariable @Min(1) Long id) {
         return productService.findById(id);
     }
 
     @GetMapping("/categories")
+    @Operation(summary = "List active categories")
     public List<CategoryResponse> categories() {
         return productService.categories();
     }
 
     @GetMapping("/brands")
+    @Operation(summary = "List active product brands")
     public List<String> brands() {
         return productService.brands();
     }
