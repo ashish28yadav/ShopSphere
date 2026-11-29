@@ -4,9 +4,24 @@ ShopSphere is a full-stack commerce portfolio project with a React storefront, a
 
 > **Portfolio/demo status:** Stripe is configured for test mode. Existing product amounts are displayed and charged as INR without currency conversion; review and replace the catalog amounts before any real commerce use. This project is not represented as production-ready.
 
-![ShopSphere storefront on a mobile viewport](docs/screenshots/homepage-mobile.png)
+## Screenshots
 
-Additional capture: [product listing on a mobile viewport](docs/screenshots/product-listing-mobile.png).
+Desktop captures are resized to 1280 px wide and optimized as JPEGs for a compact README gallery. Account and order details visible in the supplied captures have been anonymized.
+
+<table>
+  <tr>
+    <td align="center"><strong>Storefront</strong><br><img src="docs/screenshots/home-desktop.jpg" alt="ShopSphere desktop storefront" width="520"></td>
+    <td align="center"><strong>Product listing</strong><br><img src="docs/screenshots/products-desktop.jpg" alt="ShopSphere desktop product listing" width="520"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Featured collections</strong><br><img src="docs/screenshots/featured-products-desktop.jpg" alt="Featured products and customer favorites" width="520"></td>
+    <td align="center"><strong>Shopping cart</strong><br><img src="docs/screenshots/cart-desktop.jpg" alt="ShopSphere cart and order summary" width="520"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Order history</strong><br><img src="docs/screenshots/orders-desktop.jpg" alt="ShopSphere order history with personal details redacted" width="520"></td>
+    <td></td>
+  </tr>
+</table>
 
 ## Stack
 
