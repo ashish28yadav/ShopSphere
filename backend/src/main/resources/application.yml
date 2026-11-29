@@ -1,4 +1,6 @@
 spring:
+  config:
+    import: optional:file:.env[.properties]
   application:
     name: shopsphere-api
   datasource:
@@ -13,6 +15,7 @@ spring:
     properties:
       hibernate:
         format_sql: true
+        default_batch_fetch_size: 32
         jdbc:
           time_zone: UTC
   flyway:
@@ -20,6 +23,10 @@ spring:
     locations: classpath:db/migration
   jackson:
     default-property-inclusion: non_null
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
 server:
   port: ${SERVER_PORT:8080}
   error:
@@ -29,7 +36,22 @@ app:
     secret: ${JWT_SECRET}
     expiration-ms: ${JWT_EXPIRATION_MS:3600000}
   cors:
-    allowed-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
+    allowed-origin: ${FRONTEND_ORIGIN:http://localhost:5173,http://127.0.0.1:5173}
+  stripe:
+    secret-key: ${STRIPE_SECRET_KEY:}
+    publishable-key: ${STRIPE_PUBLISHABLE_KEY:}
+    webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+    currency: ${STRIPE_CURRENCY:inr}
+  inventory:
+    reservation-minutes: ${INVENTORY_RESERVATION_MINUTES:30}
+    low-stock-threshold: ${LOW_STOCK_THRESHOLD:5}
+    reservation-sweep-ms: ${INVENTORY_RESERVATION_SWEEP_MS:60000}
+  uploads:
+    product-directory: ${PRODUCT_IMAGE_DIRECTORY:uploads/products}
+    public-base-url: ${APP_PUBLIC_BASE_URL:http://localhost:8080}
+  admin:
+    bootstrap-email: ${ADMIN_BOOTSTRAP_EMAIL:}
+    bootstrap-password: ${ADMIN_BOOTSTRAP_PASSWORD:}
 springdoc:
   swagger-ui:
     path: /swagger-ui.html

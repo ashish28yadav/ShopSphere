@@ -4,6 +4,8 @@ import com.shopsphere.catalog.repository.ProductRepository;
 import com.shopsphere.common.dto.PageResponse;
 import com.shopsphere.common.exception.ConflictException;
 import com.shopsphere.common.exception.ResourceNotFoundException;
+import com.shopsphere.common.model.OrderStatus;
+import com.shopsphere.common.model.PaymentStatus;
 import com.shopsphere.review.dto.CreateReviewRequest;
 import com.shopsphere.review.dto.ReviewResponse;
 import com.shopsphere.review.model.Review;
@@ -60,7 +62,9 @@ public class ReviewService {
         review.setRating(request.rating());
         review.setTitle(request.title().trim());
         review.setBody(request.body().trim());
-        review.setVerifiedPurchase(orderItemRepository.existsByOrder_User_IdAndProduct_Id(user.getId(), productId));
+        review.setVerifiedPurchase(orderItemRepository.existsCapturedPurchase(
+            user.getId(), productId, OrderStatus.CANCELLED, PaymentStatus.CAPTURED
+        ));
         Review saved = reviewRepository.save(review);
 
         long count = (long) product.getReviewCount() + 1;

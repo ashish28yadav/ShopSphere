@@ -19,6 +19,7 @@ public record CartResponse(
         String sku,
         String name,
         String brand,
+        String category,
         String image,
         int quantity,
         int stockQuantity,

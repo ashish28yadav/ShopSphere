@@ -16,9 +16,12 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import com.shopsphere.common.exception.PaymentProviderException;
+import com.shopsphere.order.service.StripePaymentGateway;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -31,6 +34,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ConflictException.class)
     public ResponseEntity<ApiError> conflict(ConflictException exception, HttpServletRequest request) {
         return response(HttpStatus.CONFLICT, exception.getMessage(), request, Map.of());
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiError> uploadTooLarge(HttpServletRequest request) {
+        return response(HttpStatus.PAYLOAD_TOO_LARGE, "Uploaded product image exceeds the 5 MB limit.", request, Map.of());
     }
 
     @ExceptionHandler(BadRequestException.class)
@@ -74,6 +82,23 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ApiError> unauthenticated(HttpServletRequest request) {
         return response(HttpStatus.UNAUTHORIZED, "The email or password is incorrect.", request, Map.of());
+    }
+
+    @ExceptionHandler(StripePaymentGateway.InvalidStripeWebhookException.class)
+    public ResponseEntity<ApiError> invalidStripeWebhook(
+        StripePaymentGateway.InvalidStripeWebhookException exception,
+        HttpServletRequest request
+    ) {
+        return response(HttpStatus.BAD_REQUEST, "Stripe webhook signature verification failed.", request, Map.of());
+    }
+
+    @ExceptionHandler(PaymentProviderException.class)
+    public ResponseEntity<ApiError> paymentProvider(
+        PaymentProviderException exception,
+        HttpServletRequest request
+    ) {
+        LOGGER.warn("Payment provider request failed at {}", request.getRequestURI(), exception);
+        return response(HttpStatus.BAD_GATEWAY, exception.getMessage(), request, Map.of());
     }
 
     @ExceptionHandler(Exception.class)

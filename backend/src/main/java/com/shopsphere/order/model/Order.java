@@ -23,6 +23,7 @@ import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
@@ -57,6 +58,30 @@ public class Order extends AuditedEntity {
     @Column(name = "address_snapshot", nullable = false, length = 1200)
     private String addressSnapshot;
 
+    @Column(name = "delivery_recipient_name", nullable = false, length = 120)
+    private String deliveryRecipientName;
+
+    @Column(name = "delivery_address_line1", nullable = false, length = 180)
+    private String deliveryAddressLine1;
+
+    @Column(name = "delivery_address_line2", length = 180)
+    private String deliveryAddressLine2;
+
+    @Column(name = "delivery_city", nullable = false, length = 100)
+    private String deliveryCity;
+
+    @Column(name = "delivery_region", nullable = false, length = 100)
+    private String deliveryRegion;
+
+    @Column(name = "delivery_postal_code", nullable = false, length = 20)
+    private String deliveryPostalCode;
+
+    @Column(name = "delivery_country", nullable = false, length = 2)
+    private String deliveryCountry;
+
+    @Column(name = "delivery_phone", nullable = false, length = 32)
+    private String deliveryPhone;
+
     @NotNull
     @DecimalMin(value = "0.00")
     @Column(name = "subtotal_amount", nullable = false, precision = 12, scale = 2)
@@ -85,6 +110,12 @@ public class Order extends AuditedEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 24)
     private OrderStatus status = OrderStatus.PENDING;
+
+    @Column(name = "inventory_reservation_active", nullable = false)
+    private boolean inventoryReservationActive;
+
+    @Column(name = "reservation_expires_at")
+    private Instant reservationExpiresAt;
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<OrderItem> items = new ArrayList<>();

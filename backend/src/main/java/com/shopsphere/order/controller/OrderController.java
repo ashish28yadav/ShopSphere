@@ -3,7 +3,9 @@ package com.shopsphere.order.controller;
 import com.shopsphere.common.dto.PageResponse;
 import com.shopsphere.order.dto.CreateOrderRequest;
 import com.shopsphere.order.dto.OrderResponse;
+import com.shopsphere.order.dto.PaymentResponse;
 import com.shopsphere.order.service.OrderService;
+import com.shopsphere.order.service.PaymentService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -25,9 +27,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/orders")
 public class OrderController {
     private final OrderService orderService;
+    private final PaymentService paymentService;
 
-    public OrderController(OrderService orderService) {
+    public OrderController(OrderService orderService, PaymentService paymentService) {
         this.orderService = orderService;
+        this.paymentService = paymentService;
     }
 
     @PostMapping
@@ -48,5 +52,10 @@ public class OrderController {
     @GetMapping("/{id}")
     public OrderResponse get(Principal principal, @PathVariable @Positive Long id) {
         return orderService.get(principal.getName(), id);
+    }
+
+    @PostMapping("/{id}/cancel")
+    public PaymentResponse cancel(Principal principal, @PathVariable @Positive Long id) {
+        return paymentService.cancelOrder(principal.getName(), id);
     }
 }

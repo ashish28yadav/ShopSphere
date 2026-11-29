@@ -70,10 +70,21 @@ public class CartService {
     @Transactional
     public CartResponse update(String email, Long productId, UpdateCartItemRequest request) {
         Cart cart = requireCart(email);
-        CartItem item = cartItemRepository.findByCartIdAndProductId(cart.getId(), productId)
-            .orElseThrow(() -> new ResourceNotFoundException("Cart item not found."));
-        requireAvailable(item.getProduct(), request.quantity());
+        CartItem item = cartItemRepository.findByCartIdAndProductId(cart.getId(), productId).orElse(null);
+        if (item == null) {
+            Product product = productRepository.findById(productId)
+                .filter(Product::isActive)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found."));
+            requireAvailable(product, request.quantity());
+            item = new CartItem();
+            item.setCart(cart);
+            item.setProduct(product);
+            cart.getItems().add(item);
+        } else {
+            requireAvailable(item.getProduct(), request.quantity());
+        }
         item.setQuantity(request.quantity());
+        cartItemRepository.save(item);
         return toResponse(cart);
     }
 
@@ -124,7 +135,7 @@ public class CartService {
                     .map(com.shopsphere.catalog.model.ProductImage::getUrl)
                     .orElse(null);
                 return new CartResponse.CartLineResponse(
-                    product.getId(), product.getSku(), product.getName(), product.getBrand(), image,
+                    product.getId(), product.getSku(), product.getName(), product.getBrand(), product.getCategory().getName(), image,
                     item.getQuantity(), product.getStockQuantity(), product.getPrice(), product.getOriginalPrice(),
                     lineTotal, savings
                 );

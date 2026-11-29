@@ -7,10 +7,12 @@ import com.shopsphere.cart.model.CartItem;
 import com.shopsphere.cart.repository.CartRepository;
 import com.shopsphere.catalog.model.Product;
 import com.shopsphere.catalog.repository.ProductRepository;
+import com.shopsphere.catalog.service.InventoryMovementService;
 import com.shopsphere.common.dto.PageResponse;
 import com.shopsphere.common.exception.BadRequestException;
 import com.shopsphere.common.exception.ResourceNotFoundException;
 import com.shopsphere.common.model.OrderStatus;
+import com.shopsphere.common.model.PaymentMethod;
 import com.shopsphere.common.model.PaymentStatus;
 import com.shopsphere.common.pricing.PricingPolicy;
 import com.shopsphere.order.dto.CreateOrderRequest;
@@ -27,6 +29,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.stream.Collectors;
 import java.util.UUID;
+import java.time.Instant;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -40,19 +43,26 @@ public class OrderService {
     private final AddressRepository addressRepository;
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
+    private final InventoryMovementService inventoryMovementService;
+    private final long reservationMinutes;
 
     public OrderService(
         OrderRepository orderRepository,
         CartRepository cartRepository,
         AddressRepository addressRepository,
         ProductRepository productRepository,
-        UserRepository userRepository
+        UserRepository userRepository,
+        InventoryMovementService inventoryMovementService,
+        @org.springframework.beans.factory.annotation.Value("${app.inventory.reservation-minutes:30}") long reservationMinutes
     ) {
+        if (reservationMinutes <= 0) throw new IllegalArgumentException("Inventory reservation duration must be positive.");
         this.orderRepository = orderRepository;
         this.cartRepository = cartRepository;
         this.addressRepository = addressRepository;
         this.productRepository = productRepository;
         this.userRepository = userRepository;
+        this.inventoryMovementService = inventoryMovementService;
+        this.reservationMinutes = reservationMinutes;
     }
 
     @Transactional
@@ -70,7 +80,18 @@ public class OrderService {
         order.setUser(user);
         order.setDeliveryAddress(address);
         order.setAddressSnapshot(addressSnapshot(address));
-        order.setStatus(OrderStatus.PENDING);
+        order.setDeliveryRecipientName(address.getRecipientName());
+        order.setDeliveryAddressLine1(address.getAddressLine1());
+        order.setDeliveryAddressLine2(address.getAddressLine2());
+        order.setDeliveryCity(address.getCity());
+        order.setDeliveryRegion(address.getRegion());
+        order.setDeliveryPostalCode(address.getPostalCode());
+        order.setDeliveryCountry(address.getCountry());
+        order.setDeliveryPhone(address.getPhone());
+        boolean paymentRequired = request.paymentMethod() != PaymentMethod.CASH_ON_DELIVERY;
+        order.setStatus(paymentRequired ? OrderStatus.PENDING : OrderStatus.CONFIRMED);
+        order.setInventoryReservationActive(paymentRequired);
+        order.setReservationExpiresAt(paymentRequired ? Instant.now().plusSeconds(reservationMinutes * 60) : null);
         order.setItems(new ArrayList<>());
 
         BigDecimal subtotal = BigDecimal.ZERO;
@@ -117,7 +138,15 @@ public class OrderService {
         payment.setAmount(total);
         order.setPayment(payment);
 
-        Order saved = orderRepository.save(order);
+        Order saved = orderRepository.saveAndFlush(order);
+        for (OrderItem item : saved.getItems()) {
+            inventoryMovementService.record(
+                item.getProduct().getId(), saved.getId(), user.getId(),
+                paymentRequired ? "ORDER_RESERVED" : "ORDER_COMMITTED",
+                -item.getQuantity(), item.getProduct().getStockQuantity(),
+                "Inventory reserved for order " + saved.getOrderNumber()
+            );
+        }
         cart.getItems().clear();
         return toResponse(saved);
     }
@@ -160,10 +189,10 @@ public class OrderService {
     }
 
     private OrderResponse toResponse(Order order) {
-        var address = order.getDeliveryAddress();
         var addressResponse = new OrderResponse.AddressSummary(
-            address.getRecipientName(), address.getAddressLine1(), address.getAddressLine2(),
-            address.getCity(), address.getRegion(), address.getPostalCode(), address.getCountry()
+            order.getDeliveryRecipientName(), order.getDeliveryAddressLine1(), order.getDeliveryAddressLine2(),
+            order.getDeliveryCity(), order.getDeliveryRegion(), order.getDeliveryPostalCode(),
+            order.getDeliveryCountry(), order.getDeliveryPhone()
         );
         var items = order.getItems().stream()
             .map(item -> new OrderResponse.ItemSummary(

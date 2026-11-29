@@ -21,7 +21,16 @@ public record OrderResponse(
     List<ItemSummary> items,
     PaymentSummary payment
 ) {
-    public record AddressSummary(String recipientName, String addressLine1, String addressLine2, String city, String region, String postalCode, String country) {
+    public record AddressSummary(
+        String recipientName,
+        String addressLine1,
+        String addressLine2,
+        String city,
+        String region,
+        String postalCode,
+        String country,
+        String phone
+    ) {
     }
 
     public record ItemSummary(Long productId, String name, String sku, BigDecimal unitPrice, BigDecimal originalUnitPrice, int quantity, BigDecimal lineTotal) {

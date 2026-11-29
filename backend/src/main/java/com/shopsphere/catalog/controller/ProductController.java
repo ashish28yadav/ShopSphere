@@ -32,7 +32,7 @@ public class ProductController {
     public PageResponse<ProductSummaryResponse> search(
         @RequestParam(required = false) String q,
         @RequestParam(required = false) Long categoryId,
-        @RequestParam(required = false) String brand,
+        @RequestParam(required = false) List<String> brand,
         @RequestParam(required = false) @DecimalMin("0.00") BigDecimal minPrice,
         @RequestParam(required = false) @DecimalMin("0.00") BigDecimal maxPrice,
         @RequestParam(required = false) @DecimalMin("0.00") @DecimalMax("5.00") BigDecimal minimumRating,
@@ -53,5 +53,10 @@ public class ProductController {
     @GetMapping("/categories")
     public List<CategoryResponse> categories() {
         return productService.categories();
+    }
+
+    @GetMapping("/brands")
+    public List<String> brands() {
+        return productService.brands();
     }
 }

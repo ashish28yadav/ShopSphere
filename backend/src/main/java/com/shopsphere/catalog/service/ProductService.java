@@ -33,7 +33,7 @@ public class ProductService {
     public PageResponse<ProductSummaryResponse> search(
         String query,
         Long categoryId,
-        String brand,
+        List<String> brands,
         BigDecimal minPrice,
         BigDecimal maxPrice,
         BigDecimal minimumRating,
@@ -56,10 +56,15 @@ public class ProductService {
             throw new BadRequestException("Sort direction must be asc or desc.");
         }
         PageRequest pageable = PageRequest.of(page, size, Sort.by(sortDirection, sortBy));
+        List<String> normalizedBrands = brands == null ? List.of() :
+            brands.stream().map(this::blankToNull).filter(java.util.Objects::nonNull).distinct().toList();
+        String normalizedQuery = blankToNull(query);
+        String termPattern = normalizedQuery == null ? null : "%" + normalizedQuery.toLowerCase() + "%";
         Page<Product> result = productRepository.search(
-            blankToNull(query),
+            termPattern,
             categoryId,
-            blankToNull(brand),
+            !normalizedBrands.isEmpty(),
+            normalizedBrands.isEmpty() ? List.of("") : normalizedBrands,
             minPrice,
             maxPrice,
             minimumRating,
@@ -87,6 +92,11 @@ public class ProductService {
                 category.getParent() == null ? null : category.getParent().getId()
             ))
             .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> brands() {
+        return productRepository.findActiveBrands();
     }
 
     private ProductSummaryResponse toSummary(Product product) {

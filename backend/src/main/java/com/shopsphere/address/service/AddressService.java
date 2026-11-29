@@ -5,6 +5,8 @@ import com.shopsphere.address.dto.AddressResponse;
 import com.shopsphere.address.model.Address;
 import com.shopsphere.address.repository.AddressRepository;
 import com.shopsphere.common.exception.ResourceNotFoundException;
+import com.shopsphere.common.exception.ConflictException;
+import com.shopsphere.order.repository.OrderRepository;
 import com.shopsphere.user.repository.UserRepository;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -14,10 +16,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class AddressService {
     private final AddressRepository addressRepository;
     private final UserRepository userRepository;
+    private final OrderRepository orderRepository;
 
-    public AddressService(AddressRepository addressRepository, UserRepository userRepository) {
+    public AddressService(AddressRepository addressRepository, UserRepository userRepository, OrderRepository orderRepository) {
         this.addressRepository = addressRepository;
         this.userRepository = userRepository;
+        this.orderRepository = orderRepository;
     }
 
     @Transactional(readOnly = true)
@@ -58,6 +62,9 @@ public class AddressService {
         Long userId = requireUserId(email);
         Address address = addressRepository.findByIdAndUserId(addressId, userId)
             .orElseThrow(() -> new ResourceNotFoundException("Address not found."));
+        if (orderRepository.existsByDeliveryAddress_Id(addressId)) {
+            throw new ConflictException("This address is attached to an existing order and cannot be deleted.");
+        }
         addressRepository.delete(address);
     }
 
